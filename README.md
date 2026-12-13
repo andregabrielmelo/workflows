@@ -60,7 +60,7 @@ generic; Cartly's copies are a historical reference, not a fork kept in sync.
 
 | NuGet package | What it is | Baseline? |
 |---|---|---|
-| [Redakas.SharedKernel](https://github.com/andregabrielmelo/Redakas.SharedKernel) | entities, aggregate roots, value objects, domain events with their Mediator dispatcher and handler, and the Specification read repository | **recommended** for a domain model |
+| [Redakas.SharedKernel](https://github.com/andregabrielmelo/Redakas.SharedKernel) | entities, aggregate roots, value objects, domain events with their Mediator dispatcher and handler, and the Specification repositories | **recommended** for a domain model |
 | [Redakas.Results](https://github.com/andregabrielmelo/Redakas.Results) | `Result<T>` and `Result` as C# 15 unions (.NET 11) | recommended where handlers return failures |
 | [Redakas.Enumerations](https://github.com/andregabrielmelo/Redakas.Enumerations) | `Currency`, `MeasurementUnit` smart enums | optional |
 | [Redakas.ValueObjects](https://github.com/andregabrielmelo/Redakas.ValueObjects) | `Money`, `Quantity`, `ExchangeRate`, `EmailAddress`, `PhoneNumber` (.NET 11) | optional |
@@ -98,7 +98,7 @@ flowchart LR
 
 - **Redakas.SharedKernel is the only package the others share.** It depends on
   Mediator.Abstractions, Ardalis.Specification and the logging abstractions, for its domain event
-  dispatcher and its read repository. Redakas.Results depends on nothing; its CI fails if its
+  dispatcher and its repositories. Redakas.Results depends on nothing; its CI fails if its
   nuspec ever declares a dependency.
 - **Redakas.Mediator and Redakas.EntityFrameworkCore don't know each other.** They meet through the
   kernel's `IDomainEventDispatcher`: the EF interceptor calls the port after a save, and the
