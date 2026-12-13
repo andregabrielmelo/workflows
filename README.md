@@ -60,11 +60,11 @@ generic; Cartly's copies are a historical reference, not a fork kept in sync.
 
 | NuGet package | What it is | Baseline? |
 |---|---|---|
-| [Redakas.SharedKernel](https://github.com/andregabrielmelo/Redakas.SharedKernel) | entities, aggregate roots, value objects, domain events and the dispatcher port; no dependencies | **recommended** for a domain model |
+| [Redakas.SharedKernel](https://github.com/andregabrielmelo/Redakas.SharedKernel) | entities, aggregate roots, value objects, domain events with their Mediator dispatcher and handler, and the Specification read repository | **recommended** for a domain model |
 | [Redakas.Results](https://github.com/andregabrielmelo/Redakas.Results) | `Result<T>` and `Result` as C# 15 unions (.NET 11) | recommended where handlers return failures |
 | [Redakas.Enumerations](https://github.com/andregabrielmelo/Redakas.Enumerations) | `Currency`, `MeasurementUnit` smart enums | optional |
 | [Redakas.ValueObjects](https://github.com/andregabrielmelo/Redakas.ValueObjects) | `Money`, `Quantity`, `ExchangeRate`, `EmailAddress`, `PhoneNumber` (.NET 11) | optional |
-| [Redakas.Mediator](https://github.com/andregabrielmelo/Redakas.Mediator) | logging and HybridCache caching behaviors, the Mediator event dispatcher | optional, with martinothamar/Mediator |
+| [Redakas.Mediator](https://github.com/andregabrielmelo/Redakas.Mediator) | logging and HybridCache caching behaviors, and the dispatcher's registration | optional, with martinothamar/Mediator |
 | [Redakas.EntityFrameworkCore](https://github.com/andregabrielmelo/Redakas.EntityFrameworkCore) | timestamp, optimistic lock and domain event interceptors, and the `IHasTimestamps`/`IHasOptimisticLock` markers they look for | optional, with EF Core |
 
 | npm package | What it is |
@@ -83,24 +83,26 @@ An arrow points at what a package depends on; nothing points back.
 
 ```mermaid
 flowchart LR
-    SK[Redakas.SharedKernel<br/>BCL only]
+    SK[Redakas.SharedKernel] --> MA[(Mediator.Abstractions)]
+    SK --> SP[(Ardalis.Specification)]
     EN[Redakas.Enumerations] --> SE[(Ardalis.SmartEnum)]
     RE[Redakas.Results<br/>BCL only, net11.0]
     VO[Redakas.ValueObjects<br/>net11.0] --> SK
     VO --> EN
     VO --> RE
     ME[Redakas.Mediator] --> SK
-    ME --> MA[(Mediator.Abstractions)]
     ME --> MX[(HybridCache, Options,<br/>Logging, DI abstractions)]
     EF[Redakas.EntityFrameworkCore] --> SK
     EF --> EFC[(Microsoft.EntityFrameworkCore)]
 ```
 
-- **Redakas.SharedKernel is the only package the others share,** and it has no dependencies; its
-  CI fails if its nuspec ever declares one. So does Redakas.Results'.
+- **Redakas.SharedKernel is the only package the others share.** It depends on
+  Mediator.Abstractions, Ardalis.Specification and the logging abstractions, for its domain event
+  dispatcher and its read repository. Redakas.Results depends on nothing; its CI fails if its
+  nuspec ever declares a dependency.
 - **Redakas.Mediator and Redakas.EntityFrameworkCore don't know each other.** They meet through the
   kernel's `IDomainEventDispatcher`: the EF interceptor calls the port after a save, and the
-  Mediator dispatcher implements it.
+  kernel's `MediatorDomainEventDispatcher`, which Redakas.Mediator registers, implements it.
 - **A package declares the lowest version of a dependency that works,** so it never forces a
   consumer to upgrade; a breaking change in a dependency that reaches its API is a major version of
   it. A major version of Redakas.Results is one of Redakas.ValueObjects too.
