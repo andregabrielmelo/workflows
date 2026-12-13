@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Workflows, composite actions and the starter templates' workflows.
+  - package-ecosystem: github-actions
+    directories: ["/", "/actions/*"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

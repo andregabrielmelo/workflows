@@ -1,0 +1,21 @@
+name: Release
+
+# release-please keeps a release pull request open from the Conventional Commits on main. Merging
+# it tags the release (v1.2.0) and publishes the package to npm with trusted publishing and
+# provenance.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # TODO: pin to the workflows repository's commit SHA (with a # tag comment) once it's published.
+  release:
+    name: Release
+    uses: andregabrielmelo/workflows/.github/workflows/npm-release.yml@main
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write

@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # TODO: pin to the workflows repository's commit SHA (with a # tag comment) once it's published.
+  build:
+    name: Build and test
+    uses: andregabrielmelo/workflows/.github/workflows/dotnet-ci.yml@main
+    with:
+      solution: __PACKAGE__.slnx

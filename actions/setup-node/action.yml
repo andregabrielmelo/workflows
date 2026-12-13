@@ -1,0 +1,23 @@
+name: Set up Node
+description: Installs Node with npm's cache, and runs npm ci.
+inputs:
+  working-directory:
+    description: The folder with package.json and package-lock.json.
+    default: .
+  node-version:
+    description: The Node version.
+    default: '24'
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci

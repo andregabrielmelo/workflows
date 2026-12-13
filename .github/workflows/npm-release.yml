@@ -1,0 +1,66 @@
+name: npm release
+
+# For a repository with one npm package at its root. release-please keeps a release pull request
+# open from the Conventional Commits on main; merging it tags the release (v1.2.0), and this
+# publishes the package with provenance through npm's trusted publishing (OIDC, no token stored).
+# Call it from the repository's release.yml, pinned to a commit SHA:
+#   uses: andregabrielmelo/workflows/.github/workflows/npm-release.yml@<sha> # vX.Y.Z
+# The caller grants contents: write, pull-requests: write and id-token: write, and has an
+# environment named `npm`.
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: The Node version.
+        type: string
+        default: '24'
+      config-file:
+        description: release-please's configuration.
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: release-please's manifest.
+        type: string
+        default: .release-please-manifest.json
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: Release pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+
+  publish:
+    name: Publish to npm
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # trusted publishing and provenance
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: andregabrielmelo/workflows/actions/setup-node@main
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Publish
+        run: npm publish --provenance --access public

@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    uses: andregabrielmelo/workflows/.github/workflows/dotnet-ci.yml@<sha> # vX.Y.Z
+    with:
+      solution: MyApp.slnx

@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Commit a packages.lock.json per project, so CI restores with locked-mode. NuGet reads this
+         before any package is restored. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- The recommended .NET analyzers, and any analyzer (CA) warning fails the build; code style
+         rules (IDE*) that .editorconfig raises run in the build too. -->
+    <Nullable>enable</Nullable>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- XML documentation: shipped with the package, and needed for IDE0005 (unused usings) in the
+         build. Missing comments (CS1591) and records documenting only some parameters (CS1573)
+         are fine. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <!-- Override one per project, for example <AnalysisLevel>latest-all</AnalysisLevel>. -->
+  </PropertyGroup>
+</Project>

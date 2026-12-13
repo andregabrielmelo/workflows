@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Format, lint, test and build
+    uses: andregabrielmelo/workflows/.github/workflows/angular-ci.yml@<sha> # vX.Y.Z
+    with:
+      working-directory: frontend

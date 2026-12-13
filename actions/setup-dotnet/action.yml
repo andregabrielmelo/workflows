@@ -1,0 +1,21 @@
+name: Set up .NET
+description: Installs the SDK that global.json pins, caches NuGet packages by lock file, and restores the local .NET tools.
+inputs:
+  working-directory:
+    description: The folder with global.json and the .NET tool manifest.
+    default: .
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET SDK (global.json)
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: ${{ inputs.working-directory }}/global.json
+        cache: true
+        cache-dependency-path: ${{ inputs.working-directory }}/**/packages.lock.json
+
+    - name: Restore .NET tools
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ -f .config/dotnet-tools.json ]; then dotnet tool restore; fi

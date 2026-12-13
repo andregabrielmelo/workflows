@@ -1,0 +1,10 @@
+{
+  "name": "fixture",
+  "private": true,
+  "description": "A tiny npm project the self-test runs angular-ci.yml against.",
+  "type": "module",
+  "scripts": {
+    "lint": "node --check greet.js",
+    "test": "node --test"
+  }
+}

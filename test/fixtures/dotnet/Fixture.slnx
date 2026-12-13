@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Fixture/Fixture.csproj" />
+  <Project Path="tests/Fixture.Tests/Fixture.Tests.csproj" />
+</Solution>

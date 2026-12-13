@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": false,
+  "packages": {
+    ".": {
+      "package-name": "__PACKAGE__",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": ["src/__PACKAGE__/__PACKAGE__.csproj"],
+      "release-as": "__VERSION__"
+    }
+  }
+}

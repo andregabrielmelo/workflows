@@ -1,0 +1,85 @@
+name: PR Conventions
+
+# Enforces a repository's Git workflow rules: branch names and targets for the chosen flow, and
+# Conventional Commits messages. Plain shell, no third-party actions: PR-controlled values are
+# passed through env, never interpolated into the script. Call it from a pull_request workflow,
+# pinned to a commit SHA:
+#   uses: andregabrielmelo/workflows/.github/workflows/pr-conventions.yml@<sha> # vX.Y.Z
+#   with:
+#     flow: gitflow   # or github
+on:
+  workflow_call:
+    inputs:
+      flow:
+        description: >-
+          gitflow: main takes release/* and hotfix/*; develop takes feature/*, release/*, hotfix/*
+          and dependabot/*. github: main takes feature/*, fix/*, release-please--* and dependabot/*.
+        type: string
+        default: gitflow
+      commit-types:
+        description: The Conventional Commits types allowed, separated by |.
+        type: string
+        default: feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert
+
+permissions:
+  contents: read
+
+jobs:
+  branch:
+    name: Branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check source/target branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          FLOW: ${{ inputs.flow }}
+        run: |
+          case "$FLOW:$BASE_REF" in
+            gitflow:main) allowed='^(release/[0-9A-Za-z.\-]+|hotfix/[a-z0-9.\-]+)$' ;;
+            gitflow:develop) allowed='^(feature/[a-z0-9\-]+|release/[0-9A-Za-z.\-]+|hotfix/[a-z0-9.\-]+|dependabot/.+)$' ;;
+            github:main) allowed='^(feature/[a-z0-9\-]+|fix/[a-z0-9\-]+|release-please--.+|dependabot/.+)$' ;;
+            gitflow:*) echo "PRs must target main or develop (gitflow), not '$BASE_REF'."; exit 1 ;;
+            github:*) echo "PRs must target main (GitHub flow), not '$BASE_REF'."; exit 1 ;;
+            *) echo "Unknown flow '$FLOW': use gitflow or github."; exit 1 ;;
+          esac
+          if ! grep -Eq "$allowed" <<< "$HEAD_REF"; then
+            echo "Branch '$HEAD_REF' can't be merged into '$BASE_REF' ($FLOW flow): it must match $allowed"
+            exit 1
+          fi
+          echo "OK: $HEAD_REF -> $BASE_REF"
+
+  commits:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TYPES: ${{ inputs.commit-types }}
+        run: |
+          pattern="^(${TYPES})(\\([a-z0-9./-]+\\))?!?: [^ ].*[^.]\$"
+          failed=0
+          while IFS= read -r line; do
+            sha="${line%% *}"; subject="${line#* }"
+            if ! grep -Eq "$pattern" <<< "$subject"; then
+              echo "::error::${sha:0:7} \"$subject\" is not a Conventional Commit (<type>[(scope)][!]: <description>)."
+              failed=1
+            fi
+          done < <(git log --no-merges --format='%H %s' "$BASE_SHA..$HEAD_SHA")
+          if [ "$failed" -ne 0 ]; then
+            echo "See https://www.conventionalcommits.org/en/v1.0.0/ - reword with 'git rebase -i' and force-push."
+            exit 1
+          fi
+          echo "All commit messages follow Conventional Commits."

@@ -1,0 +1,78 @@
+name: .NET CI
+
+# Restore (locked), format check (CSharpier), build with the analyzers, and test. Call it pinned to
+# a commit SHA:
+#   uses: andregabrielmelo/workflows/.github/workflows/dotnet-ci.yml@<sha> # vX.Y.Z
+on:
+  workflow_call:
+    inputs:
+      solution:
+        description: The solution (.slnx or .sln) to restore, build and test.
+        type: string
+        required: true
+      working-directory:
+        description: The folder with global.json and the solution.
+        type: string
+        default: .
+      docker:
+        description: Run the tests that need Docker (Testcontainers); false filters out Category=RequiresDocker.
+        type: boolean
+        default: true
+      runs-on:
+        description: The runner.
+        type: string
+        default: ubuntu-latest
+      configuration:
+        description: The build configuration.
+        type: string
+        default: Release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: andregabrielmelo/workflows/actions/setup-dotnet@main
+        with:
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Restore (locked)
+        env:
+          SOLUTION: ${{ inputs.solution }}
+        run: dotnet restore "$SOLUTION" --locked-mode
+
+      - name: Check formatting (CSharpier)
+        run: dotnet csharpier check .
+
+      - name: Build
+        env:
+          SOLUTION: ${{ inputs.solution }}
+          CONFIGURATION: ${{ inputs.configuration }}
+        run: dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
+
+      # Exit code 8: a test project with no tests left after the filter.
+      - name: Test
+        env:
+          SOLUTION: ${{ inputs.solution }}
+          CONFIGURATION: ${{ inputs.configuration }}
+          DOCKER: ${{ inputs.docker }}
+        run: |
+          if [ "$DOCKER" = "true" ]; then
+            dotnet test "$SOLUTION" --configuration "$CONFIGURATION" --no-build
+          else
+            dotnet test "$SOLUTION" --configuration "$CONFIGURATION" --no-build \
+              --filter "Category!=RequiresDocker" --ignore-exit-code 8
+          fi

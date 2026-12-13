@@ -1,0 +1,27 @@
+name: Conventions
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # TODO: pin both to the workflows repository's commit SHA once it's published.
+  pr:
+    name: PR conventions
+    if: github.event_name == 'pull_request'
+    uses: andregabrielmelo/workflows/.github/workflows/pr-conventions.yml@main
+    with:
+      flow: github
+
+  secrets:
+    name: Secret scan
+    uses: andregabrielmelo/workflows/.github/workflows/secret-scan.yml@main

@@ -1,0 +1,14 @@
+name: Install Playwright's Chromium
+description: Installs Chromium and its system dependencies for Playwright for .NET, after the test project is built.
+inputs:
+  test-project-output:
+    description: The built test project's output folder, which holds playwright.ps1 (bin/Release/net11.0).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install Chromium
+      shell: bash
+      env:
+        OUTPUT: ${{ inputs.test-project-output }}
+      run: pwsh "$OUTPUT/playwright.ps1" install --with-deps chromium

@@ -1,0 +1,3 @@
+# Findings gitleaks reports that aren't secrets, one fingerprint per line, each with a comment
+# saying why (gitleaks prints the fingerprint: <commit>:<file>:<rule>:<line>).
+# Never add a real secret here: rotate it, then remove it from the history.

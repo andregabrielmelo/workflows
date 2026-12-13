@@ -1,0 +1,47 @@
+name: Self-test
+
+# Calls every reusable workflow the way a consumer does, against the fixtures in test/, so a change
+# can't silently break the repositories that call them. The composite actions are referenced at
+# @main from inside the workflows (a reusable workflow can't reach its own repository's files by a
+# relative path), so a pull request that changes an action is tested by the next push to main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: dotnet-ci (with Docker)
+    uses: ./.github/workflows/dotnet-ci.yml
+    with:
+      solution: Fixture.slnx
+      working-directory: test/fixtures/dotnet
+
+  dotnet-no-docker:
+    name: dotnet-ci (without Docker)
+    uses: ./.github/workflows/dotnet-ci.yml
+    with:
+      solution: Fixture.slnx
+      working-directory: test/fixtures/dotnet
+      docker: false
+
+  node:
+    name: angular-ci
+    uses: ./.github/workflows/angular-ci.yml
+    with:
+      working-directory: test/fixtures/node
+      scripts: lint test
+
+  secrets:
+    name: secret-scan
+    uses: ./.github/workflows/secret-scan.yml
+
+  conventions:
+    name: pr-conventions
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/pr-conventions.yml
+    with:
+      flow: github

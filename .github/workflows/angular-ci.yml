@@ -1,0 +1,53 @@
+name: Angular CI
+
+# npm ci, then the package.json scripts named in `scripts`, in order. Works for any npm project;
+# the defaults are an Angular app's. Call it pinned to a commit SHA:
+#   uses: andregabrielmelo/workflows/.github/workflows/angular-ci.yml@<sha> # vX.Y.Z
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: The folder with package.json and package-lock.json.
+        type: string
+        default: .
+      node-version:
+        description: The Node version.
+        type: string
+        default: '24'
+      scripts:
+        description: The npm scripts to run, in order, separated by spaces.
+        type: string
+        default: format:check lint test build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Format, lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: andregabrielmelo/workflows/actions/setup-node@main
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          node-version: ${{ inputs.node-version }}
+
+      - name: Run the scripts
+        env:
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          for script in $SCRIPTS; do
+            echo "::group::npm run $script"
+            npm run "$script"
+            echo "::endgroup::"
+          done
