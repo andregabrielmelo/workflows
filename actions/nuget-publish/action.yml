@@ -1,0 +1,40 @@
+name: Publish to nuget.org
+description: Packs one project and pushes it to nuget.org with trusted publishing, so no API key is stored.
+# A composite action, not a reusable workflow: nuget.org checks the token's job_workflow_ref, which
+# names the file that defines the job, and refuses one from a repository other than the policy's
+# (NuGet/login#6). The job stays in the package's own release.yml, which checks out the code and
+# sets up .NET first, grants id-token: write and runs in the `nuget` environment.
+inputs:
+  project:
+    description: The project to pack, relative to the repository root (src/MyPackage).
+    required: true
+  user:
+    description: The nuget.org profile name of the person who created the trusted publishing policy.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Restore (locked)
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+      run: dotnet restore "$PROJECT" --locked-mode
+
+    - name: Pack
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+      run: dotnet pack "$PROJECT" --configuration Release --no-restore --output artifacts
+
+    - name: Log in to nuget.org (trusted publishing)
+      id: login
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      with:
+        user: ${{ inputs.user }}
+
+    # The symbols package (.snupkg) next to it is pushed too.
+    - name: Push to nuget.org
+      shell: bash
+      env:
+        NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+      run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
