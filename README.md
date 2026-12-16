@@ -22,7 +22,6 @@ jobs:
 | `angular-ci.yml` | `npm ci`, then the npm scripts you name, in order | `working-directory`, `node-version` (24), `scripts` (`format:check lint test build`) |
 | `secret-scan.yml` | gitleaks over the whole history, from a pinned, checksum-verified release (no licensed action) | none; false positives go in the caller's `.gitleaksignore` |
 | `pr-conventions.yml` | branch names and targets for the flow, and Conventional Commits messages | `flow` (`gitflow` or `github`), `commit-types` |
-| `nuget-release.yml` | release-please for a repository with one NuGet package, then pack and push it to nuget.org with trusted publishing; the caller grants `contents: write`, `pull-requests: write` and `id-token: write`, and has a `nuget` environment | `project` (required), `config-file`, `manifest-file`; secret `NUGET_USER` |
 | `npm-release.yml` | release-please for a repository with one npm package at its root, then `npm publish --provenance` with trusted publishing; same permissions, and an `npm` environment | `node-version`, `config-file`, `manifest-file` |
 
 `flow: gitflow` lets `main` take `release/*` and `hotfix/*`, and `develop` take `feature/*`,
@@ -38,6 +37,7 @@ For steps reused inside a repository's own jobs:
 | `actions/setup-dotnet` | the SDK from `global.json`, NuGet cache by lock file, `dotnet tool restore` |
 | `actions/setup-node` | Node with npm's cache, `npm ci` |
 | `actions/install-playwright-chromium` | Chromium and its system dependencies for Playwright for .NET |
+| `actions/nuget-publish` | packs a project and pushes it to nuget.org with trusted publishing; inputs `project` and `user` (the policy creator's profile name). The job goes in the package's own `release.yml` (`templates/dotnet-package`), with `id-token: write` and the `nuget` environment: nuget.org refuses a job defined in another repository's reusable workflow |
 
 ## Starter files
 
